@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>მარტვილი ექსპრესი | სწრაფი მიტანა მარტვილში და სოფლებში</title>
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0F766E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="მარტვილი ექსპრესი">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        emerald: {
+                            700: '#0F766E',
+                            800: '#115E59',
+                            900: '#134E4A',
+                        },
+                        orange: {
+                            500: '#F97316',
+                            600: '#EA580C',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans Georgian', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Noto Sans Georgian -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', sans-serif;
+            background-color: #F8FAFC;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for category pills */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-slide-in {
+            animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="sticky top-0 z-40 bg-emerald-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Logo & Location -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="bg-white/15 p-2 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="bike" class="w-6 h-6 text-orange-400"></i>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">მარტვილი ექსპრესი</h1>
+                        <div class="flex items-center gap-1 text-emerald-100 text-[11px] sm:text-xs font-medium">
+                            <i data-lucide="map-pin" class="w-3 h-3 text-orange-300 shrink-0"></i>
+                            <span class="truncate">მარტვილი და სოფლები</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View Switcher (Desktop) -->
+                <div class="hidden md:flex items-center bg-emerald-800/80 p-1 rounded-xl border border-emerald-600/50">
+                    <button id="btn-mode-customer" onclick="switchMode('customer')" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm">
+                        მომხმარებელი
+                    </button>
+                    <button id="btn-mode-admin" onclick="switchMode('admin')" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        ადმინი / კურიერი
+                        <span id="admin-orders-badge" class="hidden bg-orange-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+
+                <!-- Cart Button -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="openCart()" class="relative bg-orange-500 hover:bg-orange-600 active:scale-95 transition-all text-white px-3.5 sm:px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
+                        <i data-lucide="shopping-cart" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                        <span class="hidden sm:inline">კალათა</span>
+                        <span id="cart-count" class="bg-white text-orange-600 text-xs font-extrabold min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Mode Switcher -->
+            <div class="flex md:hidden items-center bg-emerald-800/80 p-1 rounded-xl mb-3 border border-emerald-600/40">
+                <button id="btn-mode-customer-mob" onclick="switchMode('customer')" class="flex-1 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm">
+                    მომხმარებელი
+                </button>
+                <button id="btn-mode-admin-mob" onclick="switchMode('admin')" class="flex-1 py-1.5 rounded-lg text-xs font-bold transition-all text-emerald-100 flex items-center justify-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    ადმინი / კურიერი
+                    <span id="admin-orders-badge-mob" class="hidden bg-orange-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CUSTOMER VIEW -->
+    <main id="view-customer" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+        <!-- Hero Banner -->
+        <section class="relative overflow-hidden bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-lg mb-6">
+            <div class="relative z-10 max-w-2xl">
+                <span class="inline-flex items-center gap-1.5 bg-orange-500/25 border border-orange-400/40 text-orange-200 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    სწრაფი კურიერული სერვისი
+                </span>
+                <h2 class="text-xl sm:text-3xl font-extrabold leading-snug mb-2">
+                    ახალი დამატებული პროდუქტები და სწრაფი მიტანა მარტვილში და სოფლებში!
+                </h2>
+                <p class="text-emerald-100 text-xs sm:text-sm mb-5 max-w-xl">
+                    შეუკვეთე ცხელი კერძები, სურსათი, მედიკამენტები და სხვა ნივთები ერთი სივრციდან. გადახდა შესაძლებელია კურიერთან ნაღდით ან ტერმინალით.
+                </p>
+                <!-- Search Bar inside Banner -->
+                <div class="relative max-w-lg">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="renderProducts()" placeholder="მოძებნე პროდუქტი ან ობიექტი (მაგ: ხაჭაპური, პიცა...)" 
+                        class="w-full pl-11 pr-4 py-3 rounded-xl bg-white text-slate-800 placeholder-slate-400 text-sm font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-orange-400">
+                </div>
+            </div>
+            <!-- Decorative Circle -->
+            <div class="hidden sm:block absolute -right-12 -bottom-16 w-64 h-64 rounded-full bg-orange-500/20 blur-2xl"></div>
+            <div class="hidden md:flex absolute right-8 top-1/2 -translate-y-1/2 text-8xl select-none opacity-90 drop-shadow-xl">🛵</div>
+        </section>
+
+        <!-- Categories Filter -->
+        <section class="mb-6">
+            <div id="categories-container" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Section Header -->
+        <div class="flex items-center justify-between mb-4">
+            <h3 id="products-section-title" class="text-lg sm:text-xl font-extrabold text-slate-800">ყველა პროდუქტი</h3>
+            <span id="products-count" class="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-full">0 პროდუქტი</span>
+        </div>
+
+        <!-- Products Grid -->
+        <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="products-empty" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div class="text-5xl mb-3">🔍</div>
+            <h4 class="text-base font-bold text-slate-700 mb-1">პროდუქტი ვერ მოიძებნა</h4>
+            <p class="text-sm text-slate-500">სცადეთ სხვა საძიებო სიტყვა ან კატეგორია.</p>
+        </div>
+    </main>
+
+    <!-- ADMIN / COURIER VIEW -->
+    <main id="view-admin" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="layout-dashboard" class="w-6 h-6 text-emerald-700"></i>
+                    ადმინ-პანელი და კურიერის მართვა
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">დაამატე ახალი პროდუქტები ან მართე შემოსული შეკვეთების სტატუსები.</p>
+            </div>
+            <!-- Admin Tabs -->
+            <div class="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm self-start">
+                <button id="admin-tab-orders" onclick="switchAdminTab('orders')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white transition-all flex items-center gap-1.5">
+                    <i data-lucide="package" class="w-4 h-4"></i>
+                    შემოსული შეკვეთები
+                </button>
+                <button id="admin-tab-add" onclick="switchAdminTab('add')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all flex items-center gap-1.5">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    პროდუქტის დამატება
+                </button>
+            </div>
+        </div>
+
+        <!-- Admin Tab 1: Incoming Orders -->
+        <section id="admin-section-orders" class="space-y-4">
+            <div id="orders-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Populated by JS -->
+            </div>
+            <div id="orders-empty" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                <div class="text-5xl mb-3">📭</div>
+                <h4 class="text-base font-bold text-slate-700 mb-1">შეკვეთები ჯერ არ არის</h4>
+                <p class="text-sm text-slate-500">როგორც კი მომხმარებელი შეკვეთას გააფორმებს, ის აქ გამოჩნდება.</p>
+            </div>
+        </section>
+
+        <!-- Admin Tab 2: Add New Product -->
+        <section id="admin-section-add" class="hidden">
+            <div class="max-w-2xl bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-7">
+                <h3 class="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+                    <span class="bg-emerald-100 text-emerald-700 p-1.5 rounded-lg"><i data-lucide="plus" class="w-5 h-5"></i></span>
+                    ახალი პროდუქტის დამატება
+                </h3>
+                <p class="text-xs text-slate-500 mb-5">დამატებული პროდუქტი მყისიერად გამოჩნდება მთავარ გვერდზე <b>„ახალი“</b> ბეიჯით.</p>
+
+                <form id="add-product-form" onsubmit="handleAddProduct(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">პროდუქტის დასახელება *</label>
+                            <input type="text" id="prod-name" required placeholder="მაგ: მეგრული კუპატი" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">ფასი (₾) *</label>
+                            <input type="number" id="prod-price" step="0.5" min="0.5" required placeholder="მაგ: 14" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">კატეგორია *</label>
+                            <select id="prod-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <option value="food">საჭმელი / კაფე</option>
+                                <option value="market">სურსათი / მარკეტი</option>
+                                <option value="pharmacy">აფთიაქი</option>
+                                <option value="other">სხვა ნივთები</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">ობიექტის სახელი *</label>
+                            <input type="text" id="prod-vendor" required placeholder="მაგ: მარტვილის საცხობი" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">ემოჯი (ვიზუალისთვის)</label>
+                        <select id="prod-emoji" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <option value="🍽️">🍽️ კერძი / საჭმელი</option>
+                            <option value="🍕">🍕 პიცა</option>
+                            <option value="🧀">🧀 ხაჭაპური / ცომეული</option>
+                            <option value="🍔">🍔 ბურგერი / სწრაფი კვება</option>
+                            <option value="🥐">🥐 პური / ფუნთუშა</option>
+                            <option value="🛒">🛒 სურსათი / მარკეტი</option>
+                            <option value="🍎">🍎 ხილი / ბოსტნეული</option>
+                            <option value="💊">💊 აფთიაქი / ვიტამინები</option>
+                            <option value="☕">☕ ყავა / სასმელი</option>
+                            <option value="🎁">🎁 სხვა ნივთები</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">მოკლე აღწერა</label>
+                        <textarea id="prod-desc" rows="2" placeholder="მაგ: ახალგამომცხვარი, ცხელი და გემრიელი..." 
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle" class="w-5 h-5"></i>
+                        დაამატე მთავარ გვერდზე
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="flex items-center gap-2 font-semibold text-emerald-800">
+                <i data-lucide="bike" class="w-4 h-4 text-orange-500"></i>
+                მარტვილი ექსპრესი © 2026
+            </div>
+            <div>სწრაფი მიტანა მარტვილის ცენტრსა და სოფლებში • PWA მხარდაჭერა</div>
+        </div>
+    </footer>
+
+    <!-- CART DRAWER (Slide-over) -->
+    <div id="cart-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col animate-slide-in">
+            <!-- Cart Header -->
+            <div class="p-4 sm:p-5 bg-emerald-700 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-orange-300"></i>
+                    <h3 class="font-extrabold text-base sm:text-lg">თქვენი კალათა</h3>
+                </div>
+                <button onclick="closeCart()" class="p-1.5 rounded-lg hover:bg-emerald-600 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Cart Content Scrollable -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+                <!-- Items List -->
+                <div id="cart-items-container" class="space-y-3">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Checkout Form (Hidden when cart is empty) -->
+                <form id="checkout-form" onsubmit="submitOrder(event)" class="hidden space-y-4 pt-4 border-t border-slate-200">
+                    <h4 class="font-extrabold text-sm text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="truck" class="w-4 h-4 text-emerald-700"></i>
+                        მიტანის დეტალები
+                    </h4>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">აირჩიეთ მიტანის ზონა *</label>
+                        <select id="delivery-zone" onchange="updateCartTotals()" required 
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <option value="3" data-label="მარტვილის ცენტრი">მარტვილის ცენტრი — 3 ₾</option>
+                            <option value="5" data-label="ახლომდებარე სოფლები (ინჩხური, გაჭედილი, ტალერი, სერგიეთი)">ახლომდებარე სოფლები: ინჩხური, გაჭედილი, ტალერი, სერგიეთი — 5 ₾</option>
+                            <option value="7" data-label="შორი სოფლები (სალხინო, ბანძა, დიდი ჭყონი, ნახუნავო)">შორი სოფლები: სალხინო, ბანძა, დიდი ჭყონი, ნახუნავო — 7 ₾</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">სახელი *</label>
+                            <input type="text" id="cust-name" required placeholder="მაგ: გიორგი" 
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ტელეფონი *</label>
+                            <input type="tel" id="cust-phone" required placeholder="5XX XX XX XX" 
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ზუსტი მისამართი / სოფელი *</label>
+                        <input type="text" id="cust-address" required placeholder="მაგ: აღმაშენებლის ქ. N12" 
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">კომენტარი კურიერისთვის</label>
+                        <input type="text" id="cust-comment" placeholder="მაგ: ჭიშკართან დარეკეთ..." 
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">გადახდის მეთოდი *</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 text-xs font-bold">
+                                <input type="radio" name="payment" value="ნაღდი ანგარიშსწორება კურიერთან" checked class="accent-emerald-700">
+                                <span>💵 ნაღდით კურიერთან</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 text-xs font-bold">
+                                <input type="radio" name="payment" value="ბარათით კურიერთან (ტერმინალი)" class="accent-emerald-700">
+                                <span>💳 ბარათით (ტერმინალი)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Summary Box -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 space-y-1.5 text-sm border border-slate-200">
+                        <div class="flex justify-between text-slate-600">
+                            <span>პროდუქტები:</span>
+                            <span id="cart-subtotal" class="font-bold">0 ₾</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>მიტანის საფასური:</span>
+                            <span id="cart-delivery-fee" class="font-bold">3 ₾</span>
+                        </div>
+                        <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                            <span>სულ გადასახდელი:</span>
+                            <span id="cart-total" class="text-emerald-700">0 ₾</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        შეკვეთის გაფორმება
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ORDER CONFIRMATION MODAL -->
+    <div id="confirmation-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-fade-in">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="check" class="w-9 h-9"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-800 mb-1">შეკვეთა მიღებულია!</h3>
+            <p class="text-sm text-slate-500 mb-4">
+                თქვენი შეკვეთის ნომერია:
+                <span id="confirmed-order-id" class="block text-lg font-extrabold text-emerald-700 mt-1">#ME-1001</span>
+            </p>
+            <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl mb-5 border border-slate-100">
+                ჩვენი კურიერი მალე დაგიკავშირდებათ მითითებულ ნომერზე. შეკვეთა ასევე გამოჩნდა <b>ადმინი / კურიერის</b> პანელში.
+            </p>
+            <div class="space-y-2.5">
+                <a id="whatsapp-share-btn" href="#" target="_blank" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-colors">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    WhatsApp-ით გაგზავნა
+                </a>
+                <button onclick="closeConfirmationModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm transition-colors">
+                    მთავარზე დაბრუნება
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-lg flex items-center gap-2">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">დაემატა კალათაში</span>
+    </div>
+
+    <script>
+        // --- INITIAL DATA ---
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'p1',
+                name: 'იმერული ხაჭაპური',
+                vendor: 'მარტვილის საცხობი',
+                price: 12,
+                category: 'food',
+                isNew: true,
+                emoji: '🧀',
+                bg: 'from-amber-50 to-orange-100',
+                desc: 'ახალგამომცხვარი, ცხელი იმერული ხაჭაპური ნატურალური ყველით.'
+            },
+            {
+                id: 'p2',
+                name: 'პიცა პეპერონი',
+                vendor: 'მარტვილის პიცერია',
+                price: 18,
+                category: 'food',
+                isNew: false,
+                emoji: '🍕',
+                bg: 'from-red-50 to-orange-100',
+                desc: 'საფირმო ცომი, ტომატის სოუსი, მოცარელა და პეპერონი (32 სმ).'
+            },
+            {
+                id: 'p3',
+                name: 'მეგრული ხაჭაპური',
+                vendor: 'მარტვილის საცხობი',
+                price: 14,
+                category: 'food',
+                isNew: true,
+                emoji: '🫓',
+                bg: 'from-yellow-50 to-amber-100',
+                desc: 'ორმაგი სულგუნით გამომცხვარი ნამდვილი მეგრული ხაჭაპური.'
+            },
+            {
+                id: 'p4',
+                name: 'ახალი პური და ფუნთუშები',
+                vendor: 'თონე და საცხობი',
+                price: 6,
+                category: 'market',
+                isNew: false,
+                emoji: '🥐',
+                bg: 'from-orange-50 to-amber-100',
+                desc: '2 ცალი ცხელი შოთის პური და 2 ტკბილი ფუნთუშა.'
+            },
+            {
+                id: 'p5',
+                name: 'სურსათის კალათა',
+                vendor: 'ცენტრალური მარკეტი',
+                price: 35,
+                category: 'market',
+                isNew: true,
+                emoji: '🛒',
+                bg: 'from-emerald-50 to-teal-100',
+                desc: 'ყოველდღიური ნაკრები: რძე, კვერცხი, კარაქი, შაქარი, ზეთი, მაკარონი.'
+            },
+            {
+                id: 'p6',
+                name: 'ვიტამინები და პირველადი დახმარება',
+                vendor: 'მარტვილის აფთიაქი',
+                price: 22,
+                category: 'pharmacy',
+                isNew: false,
+                emoji: '💊',
+                bg: 'from-sky-50 to-blue-100',
+                desc: 'ვიტამინი C, სიცხის დამწევი და პირველადი დახმარების ნაკრები.'
+            },
+            {
+                id: 'p7',
+                name: 'ყავა ლატე',
+                vendor: 'კაფე მარტვილი',
+                price: 7,
+                category: 'food',
+                isNew: false,
+                emoji: '☕',
+                bg: 'from-stone-100 to-amber-100',
+                desc: 'არომატული ესპრესო და რბილი ქაფიანი რძე (350 მლ).'
+            },
+            {
+                id: 'p8',
+                name: 'ხილის ასორტი',
+                vendor: 'ადგილობრივი ბაზარი',
+                price: 15,
+                category: 'market',
+                isNew: true,
+                emoji: '🍎',
+                bg: 'from-green-50 to-lime-100',
+                desc: 'სეზონური ახალი ხილის 2 კგ-იანი ნაკრები.'
+            }
+        ];
+
+        const CATEGORIES = [
+            { id: 'all', label: 'ყველა', icon: 'layout-grid' },
+            { id: 'new', label: 'სიახლეები', icon: 'sparkles' },
+            { id: 'food', label: 'საჭმელი / კაფე', icon: 'utensils' },
+            { id: 'market', label: 'სურსათი / მარკეტი', icon: 'shopping-basket' },
+            { id: 'pharmacy', label: 'აფთიაქი', icon: 'pill' },
+            { id: 'other', label: 'სხვა ნივთები', icon: 'package' }
+        ];
+
+        const ORDER_STATUSES = [
+            { id: 'ახალი', color: 'bg-orange-100 text-orange-700 border-orange-200' },
+            { id: 'მზადდება', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+            { id: 'გზაშია კურიერი', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+            { id: 'ჩაბარებულია', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
+        ];
+
+        // --- STATE ---
+        let products = JSON.parse(localStorage.getItem('me_products')) || DEFAULT_PRODUCTS;
+        let cart = JSON.parse(localStorage.getItem('me_cart')) || [];
+        let orders = JSON.parse(localStorage.getItem('me_orders')) || [];
+        let activeCategory = 'all';
+
+        // --- SAVE HELPERS ---
+        function saveProducts() { localStorage.setItem('me_products', JSON.stringify(products)); }
+        function saveCart() { localStorage.setItem('me_cart', JSON.stringify(cart)); }
+        function saveOrders() { localStorage.setItem('me_orders', JSON.stringify(orders)); }
+
+        // --- INIT ---
+        window.onload = function () {
+            renderCategories();
+            renderProducts();
+            updateCartBadge();
+            updateAdminBadge();
+            lucide.createIcons();
+        };
+
+        // --- MODE SWITCHING (Customer / Admin) ---
+        function switchMode(mode) {
+            const customerView = document.getElementById('view-customer');
+            const adminView = document.getElementById('view-admin');
+
+            const btnCust = document.getElementById('btn-mode-customer');
+            const btnAdmin = document.getElementById('btn-mode-admin');
+            const btnCustMob = document.getElementById('btn-mode-customer-mob');
+            const btnAdminMob = document.getElementById('btn-mode-admin-mob');
+
+            if (mode === 'customer') {
+                customerView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+
+                btnCust.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm';
+                btnAdmin.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white flex items-center gap-1.5';
+
+                btnCustMob.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm';
+                btnAdminMob.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold transition-all text-emerald-100 flex items-center justify-center gap-1.5';
+            } else {
+                customerView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+
+                btnAdmin.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm flex items-center gap-1.5';
+                btnCust.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white';
+
+                btnAdminMob.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm flex items-center justify-center gap-1.5';
+                btnCustMob.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold transition-all text-emerald-100';
+
+                renderOrders();
+            }
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tab) {
+            const secOrders = document.getElementById('admin-section-orders');
+            const secAdd = document.getElementById('admin-section-add');
+            const tabOrders = document.getElementById('admin-tab-orders');
+            const tabAdd = document.getElementById('admin-tab-add');
+
+            if (tab === 'orders') {
+                secOrders.classList.remove('hidden');
+                secAdd.classList.add('hidden');
+                tabOrders.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white transition-all flex items-center gap-1.5';
+                tabAdd.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all flex items-center gap-1.5';
+                renderOrders();
+            } else {
+                secOrders.classList.add('hidden');
+                secAdd.classList.remove('hidden');
+                tabAdd.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white transition-all flex items-center gap-1.5';
+                tabOrders.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all flex items-center gap-1.5';
+            }
+        }
+
+        // --- CATEGORIES ---
+        function renderCategories() {
+            const container = document.getElementById('categories-container');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = activeCategory === cat.id;
+                const activeClasses = isActive
+                    ? 'bg-emerald-700 text-white shadow-sm border-emerald-700'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50';
+                return `
+                    <button onclick="selectCategory('${cat.id}')" class="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs sm:text-sm font-bold transition-all ${activeClasses}">
+                        <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+                        <span>${cat.label}</span>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function selectCategory(catId) {
+            activeCategory = catId;
+            const cat = CATEGORIES.find(c => c.id === catId);
+            document.getElementById('products-section-title').textContent = cat ? cat.label : 'ყველა პროდუქტი';
+            renderCategories();
+            renderProducts();
+        }
+
+        // --- PRODUCTS ---
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            const empty = document.getElementById('products-empty');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const filtered = products.filter(p => {
+                const matchesCategory =
+                    activeCategory === 'all' ||
+                    (activeCategory === 'new' && p.isNew) ||
+                    p.category === activeCategory;
+                const matchesSearch =
+                    p.name.toLowerCase().includes(searchQuery) ||
+                    p.vendor.toLowerCase().includes(searchQuery) ||
+                    (p.desc && p.desc.toLowerCase().includes(searchQuery));
+                return matchesCategory && matchesSearch;
+            });
+
+            document.getElementById('products-count').textContent = `${filtered.length} პროდუქტი`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = filtered.map(p => `
+                <article class="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col group">
+                    <!-- Product Visual -->
+                    <div class="relative h-40 bg-gradient-to-br ${p.bg || 'from-slate-50 to-emerald-50'} flex items-center justify-center">
+                        <span class="text-6xl group-hover:scale-110 transition-transform duration-200 select-none">${p.emoji || '🛍️'}</span>
+                        ${p.isNew ? `
+                            <span class="absolute top-3 left-3 bg-orange-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                                <i data-lucide="sparkles" class="w-3 h-3"></i>
+                                ახალი
+                            </span>
+                        ` : ''}
+                    </div>
+                    <!-- Product Info -->
+                    <div class="p-4 flex-1 flex flex-col">
+                        <div class="text-[11px] font-bold text-emerald-700 mb-1 flex items-center gap-1">
+                            <i data-lucide="store" class="w-3.5 h-3.5"></i>
+                            ${p.vendor}
+                        </div>
+                        <h4 class="font-extrabold text-slate-800 text-sm sm:text-base leading-snug mb-1">${p.name}</h4>
+                        <p class="text-xs text-slate-500 line-clamp-2 mb-4 flex-1">${p.desc || ''}</p>
+                        
+                        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                            <div class="text-lg font-extrabold text-slate-900">
+                                ${p.price} <span class="text-emerald-700">₾</span>
+                            </div>
+                            <button onclick="addToCart('${p.id}')" class="bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-sm">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                კალათაში
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // --- ADD PRODUCT (ADMIN) ---
+        function handleAddProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value.trim();
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const category = document.getElementById('prod-category').value;
+            const vendor = document.getElementById('prod-vendor').value.trim();
+            const emoji = document.getElementById('prod-emoji').value;
+            const desc = document.getElementById('prod-desc').value.trim();
+
+            const newProduct = {
+                id: 'p' + Date.now(),
+                name,
+                price,
+                category,
+                vendor,
+                emoji,
+                isNew: true,
+                bg: 'from-emerald-50 to-orange-50',
+                desc: desc || 'ახლად დამატებული პროდუქტი მარტვილი ექსპრესზე.'
+            };
+
+            products.unshift(newProduct);
+            saveProducts();
+            document.getElementById('add-product-form').reset();
+            showToast('ახალი პროდუქტი დაემატა მთავარ გვერდზე!');
+            renderProducts();
+            switchMode('customer');
+            selectCategory('new');
+        }
+
+        // --- CART LOGIC ---
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ id: product.id, name: product.name, price: product.price, emoji: product.emoji, qty: 1 });
+            }
+            saveCart();
+            updateCartBadge();
+            showToast(`„${product.name}“ დაემატა კალათაში`);
+        }
+
+        function changeCartQty(productId, delta) {
+            const item = cart.find(i => i.id === productId);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                cart = cart.filter(i => i.id !== productId);
+            }
+            saveCart();
+            updateCartBadge();
+            renderCartItems();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(i => i.id !== productId);
+            saveCart();
+            updateCartBadge();
+            renderCartItems();
+        }
+
+        function updateCartBadge() {
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('cart-count').textContent = totalQty;
+        }
+
+        function openCart() {
+            document.getElementById('cart-overlay').classList.remove('hidden');
+            renderCartItems();
+        }
+
+        function closeCart() {
+            document.getElementById('cart-overlay').classList.add('hidden');
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-items-container');
+            const form = document.getElementById('checkout-form');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="text-5xl mb-3">🛒</div>
+                        <p class="font-bold text-slate-700 text-sm">თქვენი კალათა ცარიელია</p>
+                        <p class="text-xs text-slate-500 mt-1">დაამატეთ სასურველი პროდუქტები მთავარი გვერდიდან.</p>
+                    </div>
+                `;
+                form.classList.add('hidden');
+                return;
+            }
+
+            form.classList.remove('hidden');
+            container.innerHTML = cart.map(item => `
+                <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <div class="w-11 h-11 bg-white rounded-lg flex items-center justify-center text-2xl shadow-xs shrink-0">
+                        ${item.emoji || '🛍️'}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h5 class="text-xs sm:text-sm font-bold text-slate-800 truncate">${item.name}</h5>
+                        <div class="text-xs font-extrabold text-emerald-700">${item.price * item.qty} ₾</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="changeCartQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">-</button>
+                        <span class="w-5 text-center text-xs font-bold">${item.qty}</span>
+                        <button onclick="changeCartQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">+</button>
+                        <button onclick="removeFromCart('${item.id}')" class="ml-1 text-slate-400 hover:text-red-500 p-1">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            updateCartTotals();
+            lucide.createIcons();
+        }
+
+        function updateCartTotals() {
+            const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const deliveryFee = parseFloat(document.getElementById('delivery-zone').value) || 0;
+            const total = subtotal + deliveryFee;
+
+            document.getElementById('cart-subtotal').textContent = `${subtotal} ₾`;
+            document.getElementById('cart-delivery-fee').textContent = `${deliveryFee} ₾`;
+            document.getElementById('cart-total').textContent = `${total} ₾`;
+        }
+
+        // --- SUBMIT ORDER ---
+        function submitOrder(e) {
+            e.preventDefault();
+            if (cart.length === 0) return;
+
+            const zoneSelect = document.getElementById('delivery-zone');
+            const deliveryFee = parseFloat(zoneSelect.value);
+            const zoneLabel = zoneSelect.options[zoneSelect.selectedIndex].dataset.label;
+            const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const total = subtotal + deliveryFee;
+
+            const orderId = 'ME-' + (1000 + orders.length + 1);
+            const payment = document.querySelector('input[name="payment"]:checked').value;
+
+            const newOrder = {
+                id: orderId,
+                date: new Date().toLocaleString('ka-GE', { dateStyle: 'short', timeStyle: 'short' }),
+                customerName: document.getElementById('cust-name').value.trim(),
+                phone: document.getElementById('cust-phone').value.trim(),
+                zone: zoneLabel,
+                address: document.getElementById('cust-address').value.trim(),
+                comment: document.getElementById('cust-comment').value.trim(),
+                payment,
+                items: [...cart],
+                subtotal,
+                deliveryFee,
+                total,
+                status: 'ახალი'
+            };
+
+            orders.unshift(newOrder);
+            saveOrders();
+
+            // Build WhatsApp message
+            const itemsText = newOrder.items.map(i => `• ${i.name} x${i.qty} (${i.price * i.qty}₾)`).join('%0A');
+            const waText = `გამარჯობა! ახალი შეკვეთა *${orderId}*%0A%0A${itemsText}%0A%0A📍 ზონა: ${newOrder.zone}%0A🏠 მისამართი: ${newOrder.address}%0A👤 კლიენტი: ${newOrder.customerName} (${newOrder.phone})%0A💳 გადახდა: ${newOrder.payment}%0A💰 სულ: *${newOrder.total} ₾*`;
+            document.getElementById('whatsapp-share-btn').href = `https://wa.me/?text=${waText}`;
+
+            // Reset cart
+            cart = [];
+            saveCart();
+            updateCartBadge();
+            updateAdminBadge();
+            closeCart();
+            document.getElementById('checkout-form').reset();
+
+            // Show confirmation modal
+            document.getElementById('confirmed-order-id').textContent = `#${orderId}`;
+            document.getElementById('confirmation-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmationModal() {
+            document.getElementById('confirmation-modal').classList.add('hidden');
+        }
+
+        // --- ADMIN ORDERS ---
+        function updateAdminBadge() {
+            const newCount = orders.filter(o => o.status === 'ახალი').length;
+            const b1 = document.getElementById('admin-orders-badge');
+            const b2 = document.getElementById('admin-orders-badge-mob');
+            if (newCount > 0) {
+                b1.textContent = newCount;
+                b2.textContent = newCount;
+                b1.classList.remove('hidden');
+                b2.classList.remove('hidden');
+            } else {
+                b1.classList.add('hidden');
+                b2.classList.add('hidden');
+            }
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('orders-list');
+            const empty = document.getElementById('orders-empty');
+
+            if (orders.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = orders.map(order => {
+                const statusObj = ORDER_STATUSES.find(s => s.id === order.status) || ORDER_STATUSES[0];
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <span class="font-extrabold text-emerald-800 text-base">#${order.id}</span>
+                                    <span class="block text-[11px] text-slate-400 font-medium">${order.date}</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border ${statusObj.color}">
+                                    ${order.status}
+                                </span>
+                            </div>
+
+                            <div class="space-y-1.5 text-xs sm:text-sm text-slate-700 mb-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <div><b>კლიენტი:</b> ${order.customerName} (<a href="tel:${order.phone}" class="text-emerald-700 font-bold underline">${order.phone}</a>)</div>
+                                <div><b>ზონა:</b> ${order.zone}</div>
+                                <div><b>მისამართი:</b> ${order.address}</div>
+                                ${order.comment ? `<div><b>კომენტარი:</b> ${order.comment}</div>` : ''}
+                                <div><b>გადახდა:</b> ${order.payment}</div>
+                            </div>
+
+                            <div class="space-y-1 mb-3">
+                                <div class="text-xs font-bold text-slate-500">შეკვეთილი ნივთები:</div>
+                                ${order.items.map(i => `
+                                    <div class="flex justify-between text-xs font-medium text-slate-700">
+                                        <span>${i.emoji || ''} ${i.name} × ${i.qty}</span>
+                                        <span class="font-bold">${i.price * i.qty} ₾</span>
+                                    </div>
+                                `).join('')}
+                                <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-100">
+                                    <span>სულ (მიტანით ${order.deliveryFee}₾):</span>
+                                    <span class="text-emerald-700">${order.total} ₾</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status Buttons -->
+                        <div class="pt-3 border-t border-slate-100">
+                            <div class="text-[11px] font-bold text-slate-400 mb-2">სტატუსის შეცვლა:</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                ${ORDER_STATUSES.map(st => `
+                                    <button onclick="updateOrderStatus('${order.id}', '${st.id}')" 
+                                        class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${order.status === st.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                                        ${st.id}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateOrderStatus(orderId, newStatus) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.status = newStatus;
+            saveOrders();
+            updateAdminBadge();
+            renderOrders();
+            showToast(`შეკვეთა #${orderId} — ${newStatus}`);
+        }
+
+        // --- TOAST ---
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+    </script>
+</body>
+</html>
